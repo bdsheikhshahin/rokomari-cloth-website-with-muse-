@@ -12,6 +12,8 @@
     <div><label>রিজার্ভেশন সময় (মিনিট, ৫–১৪৪০)</label><input type="number" min="5" max="1440" name="reservation_minutes" value="{{ $settings['reservation_minutes'] }}"></div>
     <div><label>ডেলিভারি চার্জ — ঢাকার ভিতরে (৳)</label><input type="number" step="0.01" min="0" name="delivery_inside_dhaka" value="{{ $settings['delivery_inside_dhaka'] }}"></div>
     <div><label>ডেলিভারি চার্জ — ঢাকার বাইরে (৳)</label><input type="number" step="0.01" min="0" name="delivery_outside_dhaka" value="{{ $settings['delivery_outside_dhaka'] }}"></div>
+    <div><label>অতিরিক্ত চার্জ শুরু হয় (টি শাড়ির পর)</label><input type="number" min="0" name="delivery_extra_after" value="{{ $settings['delivery_extra_after'] }}"></div>
+    <div><label>অতিরিক্ত প্রতিটি শাড়ির চার্জ (৳)</label><input type="number" step="0.01" min="0" name="delivery_extra_per_item" value="{{ $settings['delivery_extra_per_item'] }}"></div>
   </div>
 </div>
 

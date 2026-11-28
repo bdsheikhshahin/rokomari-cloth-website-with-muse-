@@ -51,7 +51,7 @@ function showToast(message, ok = false) {
 function friendlyCartError(message) {
     const m = String(message || '');
     if (/no longer available|no longer available in the requested quantity/i.test(m)) {
-        return 'দুঃখিত! এই শাড়িটি আরেকজন কাস্টমার এইমাত্র সিলেক্ট করেছেন।';
+        return 'দুঃখিত! এই শাড়িটি আরেকজন কাস্টমার এইমাত্র পছন্দ করেছেন।';
     }
     if (/not available/i.test(m)) {
         return 'দুঃখিত, এই শাড়িটি এখন আর অ্যাভেইলেবল নেই।';
@@ -61,36 +61,40 @@ function friendlyCartError(message) {
 
 /**
  * Apply one product's live reservation state to its card / product page.
- * States: free (add button), taken by another shopper (amber badge +
- * disabled button + hold countdown), mine (green badge + "in your cart").
+ * States (same wording as the live site): free ("🟢 অর্ডার করা যাবে" +
+ * "❤️ এই শাড়িটি পছন্দ"), taken by another shopper
+ * ("⏳ অন্য একজন পছন্দ করেছেন", button disabled), mine
+ * ("✓ পছন্দের তালিকায় যোগ হয়েছে", green button).
  */
 function applyReservationState(root, st) {
     const mine = !!st.is_reserved_by_me;
     const taken = !mine && (st.available ?? 1) <= 0;
     const toggle = (sel, show) => root.querySelectorAll(sel).forEach((el) => el.classList.toggle('hidden', !show));
-    toggle('.rs-badge-others', taken);
-    toggle('.rs-badge-mine', mine);
-    toggle('.rs-add-btn', !taken && !mine);
+    toggle('.rs-status-available', !taken && !mine);
+    toggle('.rs-status-reserved', taken);
+    toggle('.rs-status-mine', mine);
+    toggle('.rs-select-btn', !taken && !mine);
+    toggle('.rs-selected-btn', mine);
     toggle('.rs-reserved-btn', taken);
-    toggle('.rs-mine-btn', mine);
+    toggle('.rs-qty', !taken && !mine);
     toggle('.rs-buy-area', !taken && !mine);
-    if (taken && st.others_expires_at) {
-        root.querySelectorAll('.rs-badge-others .countdown').forEach((el) => el.setAttribute('data-expires', st.others_expires_at));
-        tickCountdowns();
-    }
 }
 
 window.cartStore = function () {
     return {
-        openCart: false,
         helpOpen: false,
         viewer: { open: false, src: '' },
         cart: { count: 0, subtotal: 0, delivery_charge: 0, total: 0, items: [] },
+        /** Fixed order box (category/lot/product pages) is shown or not. */
+        orderBoxVisible: false,
+        /** Measured height of the order box — the help/Messenger floats ride above it. */
+        orderBoxHeight: 0,
         async initCart() {
             try {
                 const data = await fetch('/api/cart', { headers: { Accept: 'application/json' } }).then((r) => r.json());
                 if (data.cart) this.cart = data.cart;
             } catch (e) { /* cart loads lazily */ }
+            this.syncOrderBox();
             tickCountdowns();
             this.refreshReservationStatus();
             setInterval(() => this.refreshReservationStatus(), 10000);
@@ -102,15 +106,72 @@ window.cartStore = function () {
                     const expired = this.cart.items.filter((i) => data[i.product_id] && !data[i.product_id].is_reserved_by_me);
                     if (expired.length) {
                         const fresh = await fetch('/api/cart', { headers: { Accept: 'application/json' } }).then((r) => r.json());
-                        if (fresh.cart) this.cart = fresh.cart;
+                        if (fresh.cart) { this.cart = fresh.cart; this.syncOrderBox(); }
                     }
                 } catch (e) { /* ignore */ }
             }, 30000);
+            // Advance-payment acknowledgement: hide the error once ticked.
+            document.querySelector('.lcm-advance-confirm-input')?.addEventListener('change', (e) => {
+                if (e.target.checked) document.querySelector('.lcm-advance-confirm-error')?.classList.add('hidden');
+            });
+            window.addEventListener('resize', () => this.syncOrderBox());
+        },
+        /**
+         * Show/hide the fixed "আপনার পছন্দের শাড়ি" box, render its chips,
+         * and keep the page bottom + floating buttons clear of it
+         * (same idea as the live site's floating-box padding logic).
+         */
+        syncOrderBox() {
+            const box = document.getElementById('lcm-order-box');
+            if (!box) { this.orderBoxVisible = false; this.orderBoxHeight = 0; return; }
+            const show = this.cart.count > 0;
+            box.style.display = show ? 'block' : 'none';
+            this.orderBoxVisible = show;
+            this.renderOrderBox();
+            this.$nextTick(() => {
+                this.orderBoxHeight = show ? box.offsetHeight : 0;
+                const main = document.querySelector('main');
+                if (main) main.style.paddingBottom = show ? (box.offsetHeight + 24) + 'px' : '';
+            });
+        },
+        /** Chips inside the order box: code (+ qty) with a remove ✕. */
+        renderOrderBox() {
+            const wrap = document.getElementById('lcm-selected-products');
+            const count = document.getElementById('lcm-selected-count');
+            if (count) count.textContent = this.cart.count;
+            if (!wrap) return;
+            wrap.innerHTML = this.cart.items.map((item) => {
+                const code = String(item.code || '').replace(/</g, '&lt;');
+                const qty = item.quantity > 1 ? ' × ' + item.quantity : '';
+                return '<span style="display:inline-block;padding:5px 8px;margin:5px;background:#f0f0f0;border-radius:4px">' + code + qty + ' <button type="button" data-remove="' + item.product_id + '" style="font-weight:700;color:#b00000" title="বাদ দিন">✕</button></span>';
+            }).join('');
+            wrap.querySelectorAll('[data-remove]').forEach((btn) => btn.addEventListener('click', () => this.removeItem(parseInt(btn.dataset.remove, 10))));
+        },
+        /** "🛍️ পছন্দের শাড়ি অর্ডার করুন" — reveal the inline order form. */
+        showOrderForm() {
+            if (!this.cart.count) { showToast('অর্ডার করতে অন্তত একটি শাড়ি পছন্দ করুন।'); return; }
+            const form = document.getElementById('lcm-order-form');
+            if (!form) return;
+            form.style.display = 'block';
+            form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            form.querySelector('input[name="customer_name"]')?.focus({ preventScroll: true });
+        },
+        /** Inline order form submit guard: needs a selection + advance ack. */
+        validateInlineOrder() {
+            if (!this.cart.count) { showToast('অর্ডার করতে অন্তত একটি শাড়ি পছন্দ করুন।'); return false; }
+            const ack = document.querySelector('.lcm-advance-confirm-input');
+            if (ack && !ack.checked) {
+                const err = document.querySelector('.lcm-advance-confirm-error');
+                if (err) err.classList.remove('hidden');
+                ack.focus();
+                return false;
+            }
+            return true;
         },
         /**
          * Live reservation status — refresh every product card on this page
          * so a shopper sees instantly when another customer selects a piece
-         * (amber "someone else selected it" badge + hold countdown).
+         * ("⏳ অন্য একজন পছন্দ করেছেন").
          */
         async refreshReservationStatus() {
             const roots = [...document.querySelectorAll('[data-product-id]')];
@@ -125,8 +186,22 @@ window.cartStore = function () {
                 });
             } catch (e) { /* ignore — next poll retries */ }
         },
+        /**
+         * "❤️ এই শাড়িটি পছন্দ" toggle: select it (reserve) or, if it is
+         * already in my list, remove it again.
+         */
+        async toggleSelect(productId, event, qty) {
+            const mine = this.cart.items.some((i) => i.product_id === productId);
+            if (mine) { await this.removeItem(productId); return; }
+            let q = qty || 1;
+            const card = event?.currentTarget?.closest('[data-product-id]');
+            const sel = card?.querySelector('.rs-qty');
+            if (sel) q = parseInt(sel.value, 10) || 1;
+            await this.addToCart(productId, q, event);
+        },
         async addToCart(productId, qty, event) {
             const btn = event?.currentTarget;
+            const originalText = btn ? btn.textContent : '';
             if (btn) {
                 const dot = document.createElement('span');
                 dot.className = 'fly-dot';
@@ -144,7 +219,8 @@ window.cartStore = function () {
                     this.cart = data.cart;
                     window.dataLayer = window.dataLayer || [];
                     window.dataLayer.push({ event: 'add_to_cart', ecommerce: { items: [{ item_id: String(productId), quantity: qty || 1 }] } });
-                    this.openCart = true;
+                    this.syncOrderBox();
+                    this.refreshReservationStatus();
                 } else {
                     showToast(friendlyCartError(data.message));
                     this.refreshReservationStatus();
@@ -152,12 +228,12 @@ window.cartStore = function () {
             } catch (e) {
                 showToast('নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন।');
             } finally {
-                if (btn) { btn.disabled = false; btn.textContent = '🛒 কার্টে যোগ করুন'; }
+                if (btn) { btn.disabled = false; btn.textContent = originalText; }
             }
         },
         async changeQty(productId, qty) {
             const data = await postJson('/api/cart/update', { product_id: productId, quantity: qty });
-            if (data.cart) this.cart = data.cart;
+            if (data.cart) { this.cart = data.cart; this.syncOrderBox(); }
             if (!data.ok) showToast(friendlyCartError(data.message) || 'পরিমাণ পরিবর্তন করা যায়নি।');
         },
         async removeItem(productId) {
@@ -166,6 +242,8 @@ window.cartStore = function () {
                 this.cart = data.cart;
                 window.dataLayer = window.dataLayer || [];
                 window.dataLayer.push({ event: 'remove_from_cart', ecommerce: { items: [{ item_id: String(productId) }] } });
+                this.syncOrderBox();
+                this.refreshReservationStatus();
             }
         },
         async lookupCustomer(phone) {

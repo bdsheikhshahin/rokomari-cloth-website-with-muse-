@@ -4,7 +4,7 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Hind Siliguri', 'Noto Sans Bengali', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: Arial, 'Noto Sans Bengali', ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Light animations — fast on low-end phones, no heavy libraries */
@@ -24,7 +24,7 @@
 .animate-bounce-subtle { animation: bounceSubtle 1.6s ease-in-out infinite; }
 
 @keyframes flyDot { 0% { opacity: 1; transform: translate(0,0) scale(1); } 100% { opacity: 0; transform: translate(40px,-90px) scale(.4); } }
-.fly-dot { position: fixed; z-index: 80; width: 16px; height: 16px; border-radius: 9999px; background: #e11d48; pointer-events: none; animation: flyDot .7s ease-in forwards; }
+.fly-dot { position: fixed; z-index: 80; width: 16px; height: 16px; border-radius: 9999px; background: #2271b1; pointer-events: none; animation: flyDot .7s ease-in forwards; }
 
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 .skeleton { background: linear-gradient(90deg, #e7e5e4 25%, #f5f5f4 50%, #e7e5e4 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }

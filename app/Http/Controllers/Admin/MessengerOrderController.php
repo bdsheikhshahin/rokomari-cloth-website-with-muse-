@@ -72,7 +72,7 @@ class MessengerOrderController extends Controller
             }
         }
         $inside = ($data['delivery_area'] ?? 'inside') === 'inside';
-        $delivery = (float) ($this->setting($inside ? 'delivery_inside_dhaka' : 'delivery_outside_dhaka', $inside ? 60 : 120) ?? ($inside ? 60 : 120));
+        $delivery = (float) ($this->setting($inside ? 'delivery_inside_dhaka' : 'delivery_outside_dhaka', $inside ? 80 : 150) ?? ($inside ? 80 : 150));
         $orderKey = 'MSG-'.now()->format('ymdHis').'-'.Str::upper(Str::random(4));
 
         $orderId = DB::table('orders')->insertGetId([

@@ -19,48 +19,49 @@
             <span class="font-bold">৳{{ number_format($item->product->price * $item->quantity) }}</span>
         </div>
         @endforeach
-        <div class="flex justify-between pt-3 font-extrabold text-lg"><span>মোট (ডেলিভারি সহ)</span><span class="text-rose-700">৳{{ number_format($totals['total']) }}</span></div>
+        <div class="flex justify-between pt-3 font-extrabold text-lg"><span>মোট (ডেলিভারি সহ)</span><span class="text-[#0b63ce]">৳{{ number_format($totals['total']) }}</span></div>
     </div>
 
     <form method="POST" action="{{ url('/checkout') }}" class="bg-white rounded-3xl shadow p-5 space-y-4" x-data="{area:'inside_dhaka'}">
         @csrf
         <div>
             <label class="font-bold text-sm">আপনার নাম *</label>
-            <input name="customer_name" required value="{{ old('customer_name') }}" class="mt-1 w-full border border-stone-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-400" placeholder="যেমন: ফাতেমা বেগম">
+            <input name="customer_name" required value="{{ old('customer_name') }}" class="mt-1 w-full border border-stone-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#2271b1]" placeholder="যেমন: ফাতেমা বেগম">
         </div>
         <div>
             <label class="font-bold text-sm">মোবাইল নম্বর *</label>
-            <input name="phone" id="phone-input" required inputmode="numeric" value="{{ old('phone') }}" @blur="lookupCustomer($event.target.value)" class="mt-1 w-full border border-stone-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-400" placeholder="01XXXXXXXXX">
+            <input name="phone" id="phone-input" required inputmode="numeric" value="{{ old('phone') }}" @blur="lookupCustomer($event.target.value)" class="mt-1 w-full border border-stone-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#2271b1]" placeholder="01XXXXXXXXX">
             <p class="text-xs text-stone-500 mt-1">আগে অর্ডার করে থাকলে নম্বর দিলেই নাম-ঠিকানা ভরে যাবে।</p>
         </div>
         <div>
-            <label class="font-bold text-sm">ফেসবুক আইডি / নাম (ঐচ্ছিক)</label>
-            <input name="customer_facebook" value="{{ old('customer_facebook') }}" class="mt-1 w-full border border-stone-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-400" placeholder="Facebook নাম">
+            <label class="font-bold text-sm">আপনার ফেসবুক আইডির নামঃ *</label>
+            <input name="customer_facebook" required value="{{ old('customer_facebook') }}" placeholder="Facebook ID-এর নাম" oninvalid="this.setCustomValidity('আপনার ফেসবুকের আইডির নাম দিন।')" oninput="this.setCustomValidity('')" class="mt-1 w-full border border-stone-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#2271b1]">
         </div>
         <div>
             <label class="font-bold text-sm">সম্পূর্ণ ঠিকানা *</label>
-            <textarea name="address" id="address-input" required rows="3" class="mt-1 w-full border border-stone-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-400" placeholder="বাসা/হোল্ডিং, রোড, এলাকা, থানা, জেলা">{{ old('address') }}</textarea>
+            <textarea name="address" id="address-input" required rows="3" class="mt-1 w-full border border-stone-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#2271b1]" placeholder="বাসা/হোল্ডিং, রোড, এলাকা, থানা, জেলা">{{ old('address') }}</textarea>
         </div>
         <div>
             <label class="font-bold text-sm">ডেলিভারি এলাকা *</label>
             <div class="grid grid-cols-2 gap-2 mt-1">
-                <label class="border rounded-2xl p-3 flex items-center gap-2 cursor-pointer has-[:checked]:border-rose-500 has-[:checked]:bg-rose-50"><input type="radio" name="delivery_area" value="inside_dhaka" checked class="accent-rose-600"> ঢাকার ভিতরে <span class="ml-auto font-bold">৳{{ \App\Models\Setting::get('delivery_inside_dhaka', '60') }}</span></label>
-                <label class="border rounded-2xl p-3 flex items-center gap-2 cursor-pointer has-[:checked]:border-rose-500 has-[:checked]:bg-rose-50"><input type="radio" name="delivery_area" value="outside_dhaka" class="accent-rose-600"> ঢাকার বাইরে <span class="ml-auto font-bold">৳{{ \App\Models\Setting::get('delivery_outside_dhaka', '120') }}</span></label>
+                <label class="border rounded-2xl p-3 flex items-center gap-2 cursor-pointer has-[:checked]:border-[#2271b1] has-[:checked]:bg-[#f7fbff]"><input type="radio" name="delivery_area" value="inside_dhaka" checked class="accent-[#2271b1]"> ঢাকার ভিতরে <span class="ml-auto font-bold">৳{{ \App\Models\Setting::get('delivery_inside_dhaka', '80') }}</span></label>
+                <label class="border rounded-2xl p-3 flex items-center gap-2 cursor-pointer has-[:checked]:border-[#2271b1] has-[:checked]:bg-[#f7fbff]"><input type="radio" name="delivery_area" value="outside_dhaka" class="accent-[#2271b1]"> ঢাকার বাইরে <span class="ml-auto font-bold">৳{{ \App\Models\Setting::get('delivery_outside_dhaka', '150') }}</span></label>
             </div>
+            <p class="text-xs text-stone-500 mt-2">৬টির বেশি শাড়ি হলে অতিরিক্ত প্রতিটি শাড়ির জন্য ৳{{ \App\Models\Setting::get('delivery_extra_per_item', '10') }} যোগ হবে।</p>
         </div>
         <div>
             <label class="font-bold text-sm">নোট (ঐচ্ছিক)</label>
-            <input name="note" value="{{ old('note') }}" class="mt-1 w-full border border-stone-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-400" placeholder="কোনো বিশেষ নির্দেশনা থাকলে লিখুন">
+            <input name="note" value="{{ old('note') }}" class="mt-1 w-full border border-stone-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#2271b1]" placeholder="কোনো বিশেষ নির্দেশনা থাকলে লিখুন">
         </div>
         <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
             <p class="font-bold text-sm">অগ্রিম পেমেন্ট (যদি প্রযোজ্য হয়)</p>
             <p class="text-xs text-stone-600 mt-1">কিছু ক্যাটাগরিতে ডেলিভারি চার্জ অগ্রিম দিতে হয়। টাকা পাঠিয়ে শেষ ৪ সংখ্যা দিন।</p>
-            <input name="advance_payment_last4" inputmode="numeric" maxlength="4" value="{{ old('advance_payment_last4') }}" class="mt-2 w-32 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-400" placeholder="শেষ ৪ ডিজিট">
+            <input name="advance_payment_last4" inputmode="numeric" maxlength="4" value="{{ old('advance_payment_last4') }}" class="mt-2 w-32 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#2271b1]" placeholder="শেষ ৪ ডিজিট">
         </div>
         @if($staffMode)
         <div class="bg-stone-900 text-white rounded-2xl p-4 text-sm font-bold">🧑‍💼 Staff-assisted order — এই অর্ডারে কোনো মার্কেটিং ট্র্যাকিং যাবে না।</div>
         @endif
-        <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-lg py-4 rounded-2xl shadow-lg transition active:scale-[0.99]">✅ অর্ডার কনফার্ম করুন</button>
+        <button type="submit" class="w-full bg-[#2271b1] hover:bg-[#1a5a8f] text-white font-extrabold text-lg py-4 rounded-2xl shadow-lg transition active:scale-[0.99]">✅ অর্ডার কনফার্ম করুন</button>
         <p class="text-center text-xs text-stone-500">অর্ডার করার পর আমরা ফোনে কনফার্ম করব। ক্যাশ অন ডেলিভারি উপলব্ধ।</p>
     </form>
 </div>

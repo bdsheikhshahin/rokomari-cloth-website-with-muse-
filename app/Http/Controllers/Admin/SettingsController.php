@@ -13,6 +13,7 @@ class SettingsController extends Controller
     /** All settings keys handled on this page (BUILD_SPEC § settings). */
     public const KEYS = [
         'reservation_minutes', 'delivery_inside_dhaka', 'delivery_outside_dhaka',
+        'delivery_extra_after', 'delivery_extra_per_item',
         'gtm_id', 'meta_pixel_id', 'meta_capi_token', 'meta_api_version', 'meta_test_event_code',
         'onesignal_app_id', 'onesignal_api_key',
         'otp_enabled', 'advance_auto_enabled',
@@ -25,7 +26,8 @@ class SettingsController extends Controller
     {
         $notice = $this->missingTablesNotice(['settings']);
         $defaults = [
-            'reservation_minutes' => 10, 'delivery_inside_dhaka' => 60, 'delivery_outside_dhaka' => 120,
+            'reservation_minutes' => 10, 'delivery_inside_dhaka' => 80, 'delivery_outside_dhaka' => 150,
+            'delivery_extra_after' => 6, 'delivery_extra_per_item' => 10,
             'meta_api_version' => 'v21.0', 'otp_enabled' => 0, 'advance_auto_enabled' => 0, 'help_enabled' => 1,
         ];
         $settings = [];
@@ -42,6 +44,8 @@ class SettingsController extends Controller
             'reservation_minutes' => ['nullable', 'integer', 'min:5', 'max:1440'],
             'delivery_inside_dhaka' => ['nullable', 'numeric', 'min:0'],
             'delivery_outside_dhaka' => ['nullable', 'numeric', 'min:0'],
+            'delivery_extra_after' => ['nullable', 'integer', 'min:0'],
+            'delivery_extra_per_item' => ['nullable', 'numeric', 'min:0'],
             'gtm_id' => ['nullable', 'string', 'max:50'],
             'meta_pixel_id' => ['nullable', 'string', 'max:50'],
             'meta_capi_token' => ['nullable', 'string'],

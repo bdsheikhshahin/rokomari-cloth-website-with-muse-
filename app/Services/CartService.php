@@ -224,8 +224,10 @@ class CartService
 
     /**
      * Money totals. Delivery charge comes from settings
-     * (`delivery_inside_dhaka` 60 / `delivery_outside_dhaka` 120);
-     * an empty cart charges no delivery.
+     * (`delivery_inside_dhaka` 80 / `delivery_outside_dhaka` 150 — same as
+     * the running site); an empty cart charges no delivery. More than
+     * `delivery_extra_after` (default 6) sarees add `delivery_extra_per_item`
+     * (default 10) per extra saree.
      *
      * @param  string|null  $deliveryArea  'inside_dhaka' | 'outside_dhaka' (anything containing "outside" counts as outside)
      * @return array{subtotal: float, delivery_charge: float, total: float, items_count: int}
@@ -247,8 +249,13 @@ class CartService
                 || str_contains(strtolower((string) $area), 'out_dhaka');
             $deliveryCharge = (float) $this->setting(
                 $isOutside ? 'delivery_outside_dhaka' : 'delivery_inside_dhaka',
-                $isOutside ? 120 : 60
+                $isOutside ? 150 : 80
             );
+            $extraAfter = (int) $this->setting('delivery_extra_after', 6);
+            $extraPer = (float) $this->setting('delivery_extra_per_item', 10);
+            if ($count > $extraAfter) {
+                $deliveryCharge += ($count - $extraAfter) * $extraPer;
+            }
         }
 
         return [

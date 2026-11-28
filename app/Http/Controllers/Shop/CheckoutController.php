@@ -10,6 +10,7 @@ use App\Models\OrderActivity;
 use App\Models\OrderItem;
 use App\Models\Setting;
 use App\Services\CartService;
+use App\Services\DeliveryAreaDetector;
 use App\Services\MetaCapiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -59,13 +60,21 @@ class CheckoutController extends Controller
             'customer_name' => 'required|string|max:200',
             'phone' => ['required', 'string', 'regex:/^01[3-9]\d{8}$/'],
             'address' => 'required|string|max:500',
-            'delivery_area' => 'required|in:inside_dhaka,outside_dhaka',
-            'customer_facebook' => 'nullable|string|max:200',
+            'delivery_area' => 'nullable|in:inside_dhaka,outside_dhaka',
+            'customer_facebook' => 'required|string|max:200',
             'note' => 'nullable|string|max:1000',
             'advance_payment_last4' => 'nullable|string|size:4',
         ], [
             'phone.regex' => 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (01XXXXXXXXX)।',
+            'customer_facebook.required' => 'আপনার ফেসবুকের আইডির নাম দিন।',
         ]);
+
+        // The category page's inline order form has no delivery-area field —
+        // the running site detects it from the address text (same rules as
+        // the WordPress plugin: Dhaka-city localities vs outside-Dhaka).
+        if (empty($data['delivery_area'])) {
+            $data['delivery_area'] = DeliveryAreaDetector::detect($data['address']);
+        }
 
         $phone = $this->normalizePhone($data['phone']);
         if (BlockedPhone::where('phone', $phone)->exists()) {
@@ -83,8 +92,11 @@ class CheckoutController extends Controller
 
         $totals = $cart->totals($data['delivery_area']);
         $orderKey = Str::random(32);
+        // Advance delivery payment is required when ANY selected saree's
+        // category demands it (same rule as the running site).
+        $advanceRequired = $items->contains(fn ($i) => (bool) ($i->product->category->advance_delivery_required ?? false));
 
-        $order = DB::transaction(function () use ($data, $phone, $items, $totals, $orderKey, $cart, $staffMode, $request) {
+        $order = DB::transaction(function () use ($data, $phone, $items, $totals, $orderKey, $cart, $staffMode, $request, $advanceRequired) {
             $customer = Customer::updateOrCreate(
                 ['phone' => $phone],
                 ['name' => $data['customer_name'], 'address' => $data['address'],
@@ -104,7 +116,7 @@ class CheckoutController extends Controller
                 'subtotal' => $totals['subtotal'],
                 'delivery_charge' => $totals['delivery_charge'],
                 'total' => $totals['total'],
-                'advance_payment_required' => 0,
+                'advance_payment_required' => $advanceRequired ? 1 : 0,
                 'advance_payment_status' => !empty($data['advance_payment_last4']) ? 'pending' : 'not_required',
                 'advance_payment_last4' => $data['advance_payment_last4'] ?? null,
                 'advance_payment_submitted_at' => !empty($data['advance_payment_last4']) ? now() : null,
