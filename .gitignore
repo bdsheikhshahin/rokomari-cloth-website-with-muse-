@@ -1,0 +1,23 @@
+# Secrets — NEVER commit these (server-er .env alada thakbe, deploy-e touch hobe na)
+.env
+.env.*
+!.env.example
+# Runtime state (server-er nijer storage thakbe)
+*.log
+/storage/*.key
+/storage/pail
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/logs/*
+/storage/app/public/*
+!/storage/app/public/.gitignore
+/database/database.sqlite
+.phpunit.result.cache
+# Editor / OS / local dev
+.DS_Store
+Thumbs.db
+/.idea
+/.vscode
+/node_modules
+/public/storage

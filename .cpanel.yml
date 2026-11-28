@@ -1,0 +1,6 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/infotec2/rokomari/public/
+    - /bin/cp -R app bootstrap config database resources routes vendor build images $DEPLOYPATH
+    - /bin/cp index.php artisan composer.json composer.lock .htaccess robots.txt favicon.ico $DEPLOYPATH
