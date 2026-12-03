@@ -1,0 +1,87 @@
+# Build a debug APK on every push (GitHub Actions).
+#
+# Why CI builds the APK: the author's VM cannot run the Gradle daemon
+# (its sandbox blocks Java TCP loopback, which the daemon needs for IPC),
+# so the first real Gradle build happens here. The APK is a DEBUG build.
+#
+# google-services.json: this repo ships only a TEMPLATE. The workflow writes
+# a clearly-labelled TEST-ONLY placeholder (fake project values) so the
+# google-services plugin can run. That APK installs and the UI runs, but
+# Firebase Auth/Firestore will NOT work until the real file is in place.
+# To build with the real project, add a repository secret named
+# GOOGLE_SERVICES_JSON (base64 of the real app/google-services.json from the
+# Firebase console) — the workflow will use it instead of the placeholder.
+# Never commit a real google-services.json (see .gitignore + README).
+name: Build debug APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Provide google-services.json (real secret, or TEST-ONLY placeholder)
+        run: |
+          if [ -n "${{ secrets.GOOGLE_SERVICES_JSON }}" ]; then
+            echo "${{ secrets.GOOGLE_SERVICES_JSON }}" | base64 -d > app/google-services.json
+            echo "Using real google-services.json from repository secret."
+          else
+            cat > app/google-services.json <<'EOF'
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "remoteliveaudio-test-only",
+              "storage_bucket": "remoteliveaudio-test-only.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+                  "android_client_info": { "package_name": "com.example.remoteliveaudio" }
+                },
+                "oauth_client": [],
+                "api_key": [{ "current_key": "TEST_ONLY_FAKE_API_KEY_DO_NOT_SHIP" }],
+                "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          EOF
+            echo "No GOOGLE_SERVICES_JSON secret — using TEST-ONLY placeholder (Firebase will not work in this APK)."
+          fi
+
+      - name: Set up Gradle 8.9
+        # No gradle-wrapper.jar is committed (the GitHub push tool accepts
+        # text files only), so CI installs Gradle directly instead of
+        # using ./gradlew. A local checkout can run ./gradlew once Android
+        # Studio / `gradle wrapper` has fetched the wrapper jar.
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Run unit tests
+        run: gradle testDebugUnitTest
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: remote-live-audio-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
