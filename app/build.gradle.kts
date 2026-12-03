@@ -1,6 +1,12 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    // Compose Compiler plugin (version 2.0.21, declared ONCE in the root
+    // build.gradle.kts). REQUIRED in Kotlin 2.0 when compose is enabled —
+    // without it AGP fails configuration (run #4, 2026-12-04). The old
+    // composeOptions kotlinCompilerExtensionVersion property does not work
+    // in Kotlin 2.0; do not re-add it.
+    id("org.jetbrains.kotlin.plugin.compose")
     // Applied WITHOUT a version: the version (4.5.0) is declared ONCE in the
     // root build.gradle.kts. Do not add a version here.
     id("com.google.gms.google-services")
@@ -38,12 +44,6 @@ android {
     }
     buildFeatures {
         compose = true
-    }
-    composeOptions {
-        // Compose Compiler 1.7.2 pairs with Kotlin 2.0.21 (root build).
-        // 1.7.1 pairs with Kotlin 2.0.20 and FAILS the CI build with a
-        // version-mismatch error when Kotlin is 2.0.21 (run #2, 2026-12-04).
-        kotlinCompilerExtensionVersion = "1.7.2"
     }
     packaging {
         resources {
