@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive-icon foreground: white microphone on the 108dp canvas.
+     Drawn for the 108x108 viewport (safe zone is the centre 66dp):
+     capsule mic body (x 44-64, y 26-58), U-holder arc, stand and base.
+     Added 2026-12-04 (run #6 icon fix). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M44,36 a10,10 0 0,1 20,0 L64,48 a10,10 0 0,1 -20,0 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M40,50 a14,14 0 0,0 28,0 M54,64 L54,78 M44,78 L64,78" />
+</vector>
