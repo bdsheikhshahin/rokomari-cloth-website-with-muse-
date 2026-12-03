@@ -1,1 +1,83 @@
-cGx1Z2lucyB7CiAgICBpZCgiY29tLmFuZHJvaWQuYXBwbGljYXRpb24iKQogICAgaWQoIm9yZy5qZXRicmFpbnMua290bGluLmFuZHJvaWQiKQogICAgLy8gQXBwbGllZCBXSVRIT1VUIGEgdmVyc2lvbjogdGhlIHZlcnNpb24gKDQuNS4wKSBpcyBkZWNsYXJlZCBPTkNFIGluIHRoZQogICAgLy8gcm9vdCBidWlsZC5ncmFkbGUua3RzLiBEbyBub3QgYWRkIGEgdmVyc2lvbiBoZXJlLgogICAgaWQoImNvbS5nb29nbGUuZ21zLmdvb2dsZS1zZXJ2aWNlcyIpCn0KCmFuZHJvaWQgewogICAgbmFtZXNwYWNlID0gImNvbS5leGFtcGxlLnJlbW90ZWxpdmVhdWRpbyIKICAgIGNvbXBpbGVTZGsgPSAzNAoKICAgIGRlZmF1bHRDb25maWcgewogICAgICAgIGFwcGxpY2F0aW9uSWQgPSAiY29tLmV4YW1wbGUucmVtb3RlbGl2ZWF1ZGlvIgogICAgICAgIG1pblNkayA9IDI2CiAgICAgICAgdGFyZ2V0U2RrID0gMzQKICAgICAgICB2ZXJzaW9uQ29kZSA9IDIKICAgICAgICB2ZXJzaW9uTmFtZSA9ICIyLjAiCgogICAgICAgIHRlc3RJbnN0cnVtZW50YXRpb25SdW5uZXIgPSAiYW5kcm9pZHgudGVzdC5ydW5uZXIuQW5kcm9pZEpVbml0UnVubmVyIgogICAgfQoKICAgIGJ1aWxkVHlwZXMgewogICAgICAgIHJlbGVhc2UgewogICAgICAgICAgICBpc01pbmlmeUVuYWJsZWQgPSBmYWxzZQogICAgICAgICAgICBwcm9ndWFyZEZpbGVzKAogICAgICAgICAgICAgICAgZ2V0RGVmYXVsdFByb2d1YXJkRmlsZSgicHJvZ3VhcmQtYW5kcm9pZC1vcHRpbWl6ZS50eHQiKSwKICAgICAgICAgICAgICAgICJwcm9ndWFyZC1ydWxlcy5wcm8iCiAgICAgICAgICAgICkKICAgICAgICB9CiAgICB9CiAgICBjb21waWxlT3B0aW9ucyB7CiAgICAgICAgc291cmNlQ29tcGF0aWJpbGl0eSA9IEphdmFWZXJzaW9uLlZFUlNJT05fMTcKICAgICAgICB0YXJnZXRDb21wYXRpYmlsaXR5ID0gSmF2YVZlcnNpb24uVkVSU0lPTl8xNwogICAgfQogICAga290bGluT3B0aW9ucyB7CiAgICAgICAganZtVGFyZ2V0ID0gIjE3IgogICAgfQogICAgYnVpbGRGZWF0dXJlcyB7CiAgICAgICAgY29tcG9zZSA9IHRydWUKICAgIH0KICAgIGNvbXBvc2VPcHRpb25zIHsKICAgICAgICAvLyBDb21wb3NlIENvbXBpbGVyIDEuNy4yIHBhaXJzIHdpdGggS290bGluIDIuMC4yMSAocm9vdCBidWlsZCkuCiAgICAgICAgLy8gMS43LjEgcGFpcnMgd2l0aCBLb3RsaW4gMi4wLjIwIGFuZCBGQUlMUyB0aGUgQ0kgYnVpbGQgd2l0aCBhCiAgICAgICAgLy8gdmVyc2lvbi1taXNtYXRjaCBlcnJvciB3aGVuIEtvdGxpbiBpcyAyLjAuMjEgKHJ1biAjMiwgMjAyNi0xMi0wNCkuCiAgICAgICAga290bGluQ29tcGlsZXJFeHRlbnNpb25WZXJzaW9uID0gIjEuNy4yIgogICAgfQogICAgcGFja2FnaW5nIHsKICAgICAgICByZXNvdXJjZXMgewogICAgICAgICAgICBleGNsdWRlcyArPSAiL01FVEEtSU5GL3tBTDIuMCxMR1BMMi4xfSIKICAgICAgICB9CiAgICB9Cn0KCmRlcGVuZGVuY2llcyB7CiAgICAvLyBGaXJlYmFzZSBCb00gMzMuNy4wIChTUEVDIHNlY3Rpb24gMTogYXV0aCAyMy4xLjAsIGZpcmVzdG9yZSAyNS4xLjAgaW4gdGhlIGJvb2sncyBzY3JlZW5zaG90cykKICAgIGltcGxlbWVudGF0aW9uKHBsYXRmb3JtKCJjb20uZ29vZ2xlLmZpcmViYXNlOmZpcmViYXNlLWJvbTozMy43LjAiKSkKICAgIGltcGxlbWVudGF0aW9uKCJjb20uZ29vZ2xlLmZpcmViYXNlOmZpcmViYXNlLWF1dGgiKQogICAgaW1wbGVtZW50YXRpb24oImNvbS5nb29nbGUuZmlyZWJhc2U6ZmlyZWJhc2UtZmlyZXN0b3JlIikKCiAgICAvLyBXZWJSVEMgYXVkaW8gc3RyZWFtaW5nIChTUEVDIHNlY3Rpb24gNCwgY2guIDEzKQogICAgaW1wbGVtZW50YXRpb24oIm9yZy53ZWJydGM6Z29vZ2xlLXdlYnJ0YzoxLjAuMzIwMDYiKQoKICAgIGltcGxlbWVudGF0aW9uKCJhbmRyb2lkeC5jb3JlOmNvcmUta3R4OjEuMTMuMSIpCiAgICBpbXBsZW1lbnRhdGlvbigiYW5kcm9pZHgubGlmZWN5Y2xlOmxpZmVjeWNsZS1ydW50aW1lLWt0eDoyLjguNSIpCiAgICBpbXBsZW1lbnRhdGlvbigiYW5kcm9pZHgubGlmZWN5Y2xlOmxpZmVjeWNsZS1ydW50aW1lLWNvbXBvc2U6Mi44LjUiKQogICAgaW1wbGVtZW50YXRpb24oImFuZHJvaWR4LmFjdGl2aXR5OmFjdGl2aXR5LWNvbXBvc2U6MS45LjIiKQogICAgaW1wbGVtZW50YXRpb24ocGxhdGZvcm0oImFuZHJvaWR4LmNvbXBvc2U6Y29tcG9zZS1ib206MjAyNC4wOS4wMCIpKQogICAgaW1wbGVtZW50YXRpb24oImFuZHJvaWR4LmNvbXBvc2UudWk6dWkiKQogICAgaW1wbGVtZW50YXRpb24oImFuZHJvaWR4LmNvbXBvc2UudWk6dWktZ3JhcGhpY3MiKQogICAgaW1wbGVtZW50YXRpb24oImFuZHJvaWR4LmNvbXBvc2UudWk6dWktdG9vbGluZy1wcmV2aWV3IikKICAgIGltcGxlbWVudGF0aW9uKCJhbmRyb2lkeC5jb21wb3NlLm1hdGVyaWFsMzptYXRlcmlhbDMiKQogICAgaW1wbGVtZW50YXRpb24oIm9yZy5qZXRicmFpbnMua290bGlueDprb3RsaW54LWNvcm91dGluZXMtYW5kcm9pZDoxLjguMSIpCgogICAgZGVidWdJbXBsZW1lbnRhdGlvbigiYW5kcm9pZHguY29tcG9zZS51aTp1aS10b29saW5nIikKICAgIGRlYnVnSW1wbGVtZW50YXRpb24oImFuZHJvaWR4LmNvbXBvc2UudWk6dWktdGVzdC1tYW5pZmVzdCIpCgogICAgdGVzdEltcGxlbWVudGF0aW9uKCJqdW5pdDpqdW5pdDo0LjEzLjIiKQogICAgYW5kcm9pZFRlc3RJbXBsZW1lbnRhdGlvbigiYW5kcm9pZHgudGVzdC5leHQ6anVuaXQ6MS4yLjEiKQogICAgYW5kcm9pZFRlc3RJbXBsZW1lbnRhdGlvbigiYW5kcm9pZHgudGVzdC5lc3ByZXNzbzplc3ByZXNzby1jb3JlOjMuNi4xIikKICAgIGFuZHJvaWRUZXN0SW1wbGVtZW50YXRpb24ocGxhdGZvcm0oImFuZHJvaWR4LmNvbXBvc2U6Y29tcG9zZS1ib206MjAyNC4wOS4wMCIpKQogICAgYW5kcm9pZFRlc3RJbXBsZW1lbnRhdGlvbigiYW5kcm9pZHguY29tcG9zZS51aTp1aS10ZXN0LWp1bml0NCIpCn0K
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    // Applied WITHOUT a version: the version (4.5.0) is declared ONCE in the
+    // root build.gradle.kts. Do not add a version here.
+    id("com.google.gms.google-services")
+}
+
+android {
+    namespace = "com.example.remoteliveaudio"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "com.example.remoteliveaudio"
+        minSdk = 26
+        targetSdk = 34
+        versionCode = 2
+        versionName = "2.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+    buildFeatures {
+        compose = true
+    }
+    composeOptions {
+        // Compose Compiler 1.7.2 pairs with Kotlin 2.0.21 (root build).
+        // 1.7.1 pairs with Kotlin 2.0.20 and FAILS the CI build with a
+        // version-mismatch error when Kotlin is 2.0.21 (run #2, 2026-12-04).
+        kotlinCompilerExtensionVersion = "1.7.2"
+    }
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+}
+
+dependencies {
+    // Firebase BoM 33.7.0 (SPEC section 1: auth 23.1.0, firestore 25.1.0 in the book's screenshots)
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+
+    // WebRTC audio streaming (SPEC section 4, ch. 13)
+    implementation("org.webrtc:google-webrtc:1.0.32006")
+
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.5")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.5")
+    implementation("androidx.activity:activity-compose:1.9.2")
+    implementation(platform("androidx.compose:compose-bom:2024.09.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material3:material3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+
+    debugImplementation("androidx.compose.ui:ui-tooling")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+
+    testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
+    androidTestImplementation(platform("androidx.compose:compose-bom:2024.09.00"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+}
