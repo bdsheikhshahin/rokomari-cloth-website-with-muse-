@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon (adaptive, API 26+; minSdk is 26 so no PNG fallback needed).
+     Added 2026-12-04: the manifest referenced @mipmap/ic_launcher but no icon
+     files existed, so CI run #6 failed at processDebugResources (AAPT: resource
+     mipmap/ic_launcher not found). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>
