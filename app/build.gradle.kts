@@ -58,8 +58,14 @@ dependencies {
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
 
-    // WebRTC audio streaming (SPEC section 4, ch. 13)
-    implementation("org.webrtc:google-webrtc:1.0.32006")
+    // WebRTC audio streaming (SPEC section 4, ch. 13).
+    // Do NOT use org.webrtc:google-webrtc:1.0.32006: that artifact was
+    // published to JCenter only (Aug 2020) and resolves on NEITHER
+    // mavenCentral() nor google() — CI run #5 failed on it
+    // (checkDebugAarMetadata, 2026-12-04). Stream's maintained fork below
+    // is published on Maven Central and keeps the SAME org.webrtc.* package,
+    // so all Kotlin imports (PeerConnection, AudioTrack, etc.) are unchanged.
+    implementation("io.getstream:stream-webrtc-android:1.3.10")
 
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.5")
