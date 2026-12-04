@@ -9,6 +9,8 @@ rules_version = '2';
 //     status: pending -> accepted | rejected ; unpair = delete
 //     acceptingRequests: bool (v2.1 switch, default true — missing field
 //     counts as ON, for pairings made before v2.1)
+//     autoApprove: bool (v2.4 switch, default false — missing field
+//     counts as OFF, for pairings made before v2.4)
 //   audioSessions/{senderUid}/requests/{receiverUid}
 //     status: requested -> approved | stopped | revoked
 //             approved  -> stopped  | revoked
@@ -81,6 +83,16 @@ service cloud.firestore {
         && request.resource.data.acceptingRequests is bool
         && request.resource.data.diff(resource.data).changedKeys()
              .hasOnly(['acceptingRequests', 'updatedAt']);
+
+      // v2.4 switch: the sender may turn auto-approve on/off for one
+      // receiver. Only on an `accepted` pairing; status stays `accepted`;
+      // only the flag + updatedAt may change.
+      allow update: if isSender(senderUid)
+        && resource.data.status == 'accepted'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.autoApprove is bool
+        && request.resource.data.diff(resource.data).changedKeys()
+             .hasOnly(['autoApprove', 'updatedAt']);
     }
 
     // ---- Audio session ----------------------------------------------------
