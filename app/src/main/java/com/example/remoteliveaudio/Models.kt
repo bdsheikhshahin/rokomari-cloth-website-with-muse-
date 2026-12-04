@@ -13,7 +13,9 @@ import com.google.firebase.Timestamp
  * Status strings (SPEC sections 3-4 — exact, do not invent others):
  *   Pairing:  pending -> accepted | rejected ; unpair removes/revokes the pairing.
  *   Session:  requested -> approved | stopped | revoked
- *             (approved -> stopped | revoked ; stopped/revoked are terminal)
+ *             (approved -> stopped | revoked ; stopped/revoked end a session,
+ *             but Phone B may open a FRESH request from that state — re-request,
+ *             see firestore.rules — so they are not terminal for new requests.)
  */
 
 // ---------------------------------------------------------------------------
@@ -63,9 +65,23 @@ data class PairingRequest(
     /** 6-digit one-time challenge code (SPEC section 3 hardening). Shown on
      *  Phone B; Phone A must type it before Accept enables. */
     val challengeCode: String = "",
+    /** v2.1 switch: Phone A accepts new session requests while true.
+     *  Missing in pairings made before v2.1 — defaults to true (ON). */
+    val acceptingRequests: Boolean = true,
     val createdAt: Timestamp? = null,
     val updatedAt: Timestamp? = null,
 )
+
+/**
+ * Phone B may send a session request only when the pairing is accepted AND
+ * Phone A accepts new requests (v2.1 switch). Pure logic — unit-tested in
+ * SessionRequestGateTest. The server enforces the same check in
+ * firestore.rules (pairAcceptsRequests), so a stale client cannot bypass it.
+ */
+object SessionRequestGate {
+    fun canRequest(pairing: PairingRequest?): Boolean =
+        pairing?.status == PairingStatus.ACCEPTED.value && pairing.acceptingRequests
+}
 
 /**
  * Legal pairing transitions (SPEC section 4). Enforced client-side in
@@ -124,7 +140,8 @@ data class AudioSessionRequest(
 /**
  * Legal session transitions (SPEC section 4). Enforced client-side in
  * SessionRepository and mirrored in firestore.rules — both must agree.
- * STOPPED and REVOKED are terminal: no transition out of them.
+ * STOPPED and REVOKED end a session; they are terminal for that session,
+ * but Phone B may open a FRESH request from that state (re-request).
  */
 object SessionState {
     private val legal: Map<SessionStatus, Set<SessionStatus>> = mapOf(
