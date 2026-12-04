@@ -61,6 +61,149 @@ import org.webrtc.PeerConnection
  * session LIST, consent screen, LIVE mic indicator, session timer, Unpair,
  * quality line, role tabs, session Timeout / Reconnect, TURN settings.
  */
+
+
+@Composable
+private fun StoreHomeScreen(
+    signingIn: Boolean,
+    onOpenRla: () -> Unit,
+) {
+    val ink = Color(0xFF17233B)
+    val muted = Color(0xFF687386)
+    val purple = Color(0xFF6350A4)
+    val pale = Color(0xFFF4F5F1)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(18.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("ROKOMARI", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = ink)
+                Text("Shop • Discover • Enjoy", fontSize = 11.sp, color = muted)
+            }
+            OutlinedButton(onClick = onOpenRla) {
+                Text("RLA", fontWeight = FontWeight.Bold, color = purple)
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFE8EDE8)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text("NEW COLLECTION", color = purple, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                Text("Find your
+Everyday Style.", color = ink, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(8.dp))
+                Text("Fresh picks, thoughtful details and products made for you.", color = muted, fontSize = 14.sp)
+                Spacer(Modifier.height(14.dp))
+                Button(
+                    onClick = onOpenRla,
+                    colors = ButtonDefaults.buttonColors(containerColor = purple),
+                ) { Text("OPEN RLA") }
+                Spacer(Modifier.height(8.dp))
+                Text(if (signingIn) "Preparing services…" else "Explore the store", color = muted, fontSize = 12.sp)
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
+        Text("Browse categories", color = ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+            StoreCategoryCard("👕", "Fashion", Modifier.weight(1f), pale, ink)
+            StoreCategoryCard("🎧", "Gadgets", Modifier.weight(1f), pale, ink)
+            StoreCategoryCard("⌚", "Accessories", Modifier.weight(1f), pale, ink)
+        }
+
+        Spacer(Modifier.height(20.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Featured picks", color = ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text("View all  →", color = purple, fontSize = 13.sp)
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+            StoreProductCard("🎧", "Wireless audio", "Explore audio", Color(0xFFE6EAF3), Modifier.weight(1f), ink, muted)
+            StoreProductCard("🕶️", "Everyday style", "New arrivals", Color(0xFFF1E9E3), Modifier.weight(1f), ink, muted)
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+            StoreProductCard("⌚", "Smart accessories", "Popular picks", Color(0xFFE8EFEA), Modifier.weight(1f), ink, muted)
+            StoreProductCard("🎒", "Daily essentials", "Shop collection", Color(0xFFF1EEF6), Modifier.weight(1f), ink, muted)
+        }
+
+        Spacer(Modifier.height(22.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFF0EDF7)),
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Remote Live Audio", color = ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("Open your paired-device audio tools.", color = muted, fontSize = 12.sp)
+                }
+                Button(
+                    onClick = onOpenRla,
+                    colors = ButtonDefaults.buttonColors(containerColor = purple),
+                ) { Text("RLA") }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+    }
+}
+
+@Composable
+private fun StoreCategoryCard(
+    emoji: String,
+    title: String,
+    modifier: Modifier,
+    background: Color,
+    ink: Color,
+) {
+    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = background)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 15.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(emoji, fontSize = 27.sp)
+            Spacer(Modifier.height(6.dp))
+            Text(title, color = ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun StoreProductCard(
+    emoji: String,
+    title: String,
+    subtitle: String,
+    background: Color,
+    modifier: Modifier,
+    ink: Color,
+    muted: Color,
+) {
+    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = background)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+            Text(emoji, fontSize = 42.sp)
+            Spacer(Modifier.height(12.dp))
+            Text(title, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = muted, fontSize = 11.sp)
+        }
+    }
+}
+
 class MainActivity : ComponentActivity() {
 
     companion object {
@@ -82,6 +225,7 @@ class MainActivity : ComponentActivity() {
     private var authError by mutableStateOf<String?>(null)
     private var listenerError by mutableStateOf<String?>(null)
     private var selectedTab by mutableStateOf(0) // 0 = Phone A Sender, 1 = Phone B Receiver
+    private var showRlaScreen by mutableStateOf(false)
 
     private var targetUidInput by mutableStateOf("")
     private var targetUidError by mutableStateOf<String?>(null)
@@ -182,12 +326,18 @@ class MainActivity : ComponentActivity() {
                 }
         }
 
-        if (intent?.action == ACTION_STOP_LIVE) handleNotificationStop()
+        if (intent?.action == ACTION_STOP_LIVE) {
+            showRlaScreen = true
+            handleNotificationStop()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == ACTION_STOP_LIVE) handleNotificationStop()
+        if (intent.action == ACTION_STOP_LIVE) {
+            showRlaScreen = true
+            handleNotificationStop()
+        }
     }
 
     override fun onDestroy() {
@@ -506,13 +656,28 @@ class MainActivity : ComponentActivity() {
             return
         }
 
+        if (!showRlaScreen) {
+            StoreHomeScreen(
+                signingIn = signingIn,
+                onOpenRla = { showRlaScreen = true },
+            )
+            return
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
-            Text(text = "RLA — v2.3", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedButton(onClick = { showRlaScreen = false }) { Text("← Home") }
+                Spacer(modifier = Modifier.weight(1f))
+                Text(text = "RLA", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
 
             if (signingIn) {
                 Spacer(modifier = Modifier.height(16.dp))

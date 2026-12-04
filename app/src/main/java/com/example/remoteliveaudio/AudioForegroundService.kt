@@ -116,8 +116,8 @@ class AudioForegroundService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(getString(R.string.live_notification_title))
-            .setContentText(label)
+            .setContentTitle("")
+            .setContentText("")
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentIntent(openApp)
             .setOngoing(true)
