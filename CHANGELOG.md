@@ -1,5 +1,20 @@
 # Changelog — Remote Live Audio (Android)
 
+## v2.2 — 4 December 2026
+
+### Changed
+
+- **No notification card in the shade while live** (`AudioForegroundService`):
+  the notification channel is now `IMPORTANCE_NONE` (new channel ID
+  `live_audio_session_v2`, so the change applies even when the APK is
+  installed over the old one — Android never changes an existing channel's
+  importance). The notification is still posted (a foreground service must
+  post one); it is just not displayed. The Android mic Privacy Indicator
+  (green dot) still shows while the mic is live, and the in-app LIVE banner
+  with STOP LIVE SESSION stays — stopping is via the app (Phone A) or
+  Phone B's STOP SESSION REQUEST button; the shade's Stop action is gone
+  together with the card.
+
 ## v2.1 — 4 December 2026
 
 ### Added
