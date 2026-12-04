@@ -1,5 +1,27 @@
 # Changelog — Remote Live Audio (Android)
 
+## v2.1 — 4 December 2026
+
+### Added
+
+- **"Accept new session requests" switch on Phone A** (`PairingRequest.acceptingRequests`,
+  Firestore field on the pairing document, default ON): while ON, Phone B may
+  request as often as it likes — every session still needs Phone A's approval.
+  While OFF, Phone B's REQUEST button is disabled and new requests are refused
+  before any write; `firestore.rules` enforces the same server-side
+  (`pairAcceptsRequests` — pairing `accepted` AND switch ON; pairings made
+  before v2.1 have no field and count as ON). Only the sender may flip it.
+- **Unit tests**: `SessionRequestGateTest` (6 tests) — total 44 tests.
+
+### Fixed
+
+- **Session re-request after Stop** (found on real phones 4 Dec 2026):
+  the session document stayed `stopped` and the rules had no
+  `stopped`/`revoked` → `requested` transition, so every request after the
+  first failed with PERMISSION_DENIED. Rules now allow a fresh request
+  from `stopped`/`revoked` (same document, full `set()`), validated as a
+  fresh request with pairing still accepted.
+
 ## v2.0 — 30 November 2026
 
 Complete A-Z build. Everything v1.3 did, plus everything the handbook's
