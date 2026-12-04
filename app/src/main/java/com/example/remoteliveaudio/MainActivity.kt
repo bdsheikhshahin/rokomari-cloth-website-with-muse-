@@ -356,7 +356,10 @@ class MainActivity : ComponentActivity() {
         incomingPairingListener?.remove()
         incomingPairingListener = pairingRepo.listenIncoming(
             senderUid = uid,
-            onChange = { incomingPairings = it },
+            onChange = {
+                incomingPairings = it
+                processAutomaticallyAuthorizedRequests(incomingSessions)
+            },
             onError = { e -> listenerError = "Listener error: ${e.message}" },
         )
         incomingSessionListener?.remove()
@@ -364,35 +367,7 @@ class MainActivity : ComponentActivity() {
             senderUid = uid,
             onChange = { sessions ->
                 incomingSessions = sessions
-                // v2.4 auto-approve: a REQUESTED session from a receiver
-                // whose pairing has auto-approve ON is approved the same
-                // way as a manual tap — the consent screen still appears
-                // on Phone A before any mic capture.
-                autoApproveInFlight.retainAll(
-                    sessions.filter { it.status == SessionStatus.REQUESTED.value }
-                        .map { it.receiverUid }.toSet(),
-                )
-                sessions.filter { it.status == SessionStatus.REQUESTED.value }
-                    .forEach { session ->
-                        val pairing = incomingPairings.firstOrNull {
-                            it.receiverUid == session.receiverUid
-                        }
-                        if (SessionAutoApproveGate.canAutoApprove(pairing) &&
-                            autoApproveInFlight.add(session.receiverUid)
-                        ) {
-                            lifecycleScope.launch {
-                                sessionRepo.approveSession(uid, session.receiverUid, session)
-                                    .onSuccess {
-                                        // Consent screen BEFORE any mic capture (SPEC section 5).
-                                        consentPending = session.copy(status = SessionStatus.APPROVED.value)
-                                    }
-                                    .onFailure { e ->
-                                        autoApproveInFlight.remove(session.receiverUid)
-                                        statusMessage = e.message
-                                    }
-                            }
-                        }
-                    }
+                processAutomaticallyAuthorizedRequests(sessions)
                 // If a session we were streaming was stopped/revoked remotely, tear down.
                 val live = liveSession
                 if (live != null && liveAsSender) {
@@ -407,6 +382,39 @@ class MainActivity : ComponentActivity() {
             },
             onError = { e -> listenerError = "Listener error: ${e.message}" },
         )
+    }
+
+    /** Process requests only after both pairing and session snapshots are available. */
+    private fun processAutomaticallyAuthorizedRequests(sessions: List<AudioSessionRequest>) {
+        val uid = myUid ?: return
+        autoApproveInFlight.retainAll(
+            sessions.filter { it.status == SessionStatus.REQUESTED.value }
+                .map { it.receiverUid }.toSet(),
+        )
+        sessions.filter { it.status == SessionStatus.REQUESTED.value }.forEach { session ->
+            val pairing = incomingPairings.firstOrNull { it.receiverUid == session.receiverUid }
+            val alwaysAllowed = AlwaysAllowGate.canStartWithoutConsent(pairing)
+            val autoApproved = SessionAutoApproveGate.canAutoApprove(pairing)
+            if ((alwaysAllowed || autoApproved) && autoApproveInFlight.add(session.receiverUid)) {
+                lifecycleScope.launch {
+                    sessionRepo.approveSession(uid, session.receiverUid, session)
+                        .onSuccess {
+                            val approvedSession = session.copy(status = SessionStatus.APPROVED.value)
+                            if (alwaysAllowed) {
+                                // Explicit per-device authorization; Android mic permission and
+                                // visible foreground-service notification remain mandatory.
+                                startLiveAsSender(approvedSession)
+                            } else {
+                                consentPending = approvedSession
+                            }
+                        }
+                        .onFailure { e ->
+                            autoApproveInFlight.remove(session.receiverUid)
+                            statusMessage = e.message
+                        }
+                }
+            }
+        }
     }
 
     private fun attachOutgoingListeners() {
@@ -958,6 +966,35 @@ class MainActivity : ComponentActivity() {
                                                     } else {
                                                         "Auto-approve off for this receiver."
                                                     }
+                                                }
+                                        }
+                                    },
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            // v2.5: persistent, receiver-specific authorization. OFF by default.
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Always Allow microphone access", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text(
+                                        "ON: this paired Phone B can start future sessions without another in-app consent tap. Android mic permission and visible system notification still apply.",
+                                        fontSize = 13.sp,
+                                    )
+                                }
+                                Switch(
+                                    checked = request.alwaysAllow,
+                                    onCheckedChange = { checked ->
+                                        val uid = myUid ?: return@Switch
+                                        lifecycleScope.launch {
+                                            pairingRepo.setAlwaysAllow(uid, request.receiverUid, checked, request)
+                                                .onFailure { e -> statusMessage = e.message }
+                                                .onSuccess {
+                                                    if (!checked && liveAsSender && liveSession?.receiverUid == request.receiverUid) {
+                                                        val active = liveSession
+                                                        if (active != null) sessionRepo.revokeSession(uid, request.receiverUid, active)
+                                                        teardownCall("Always Allow disabled — live audio stopped.")
+                                                    }
+                                                    statusMessage = if (checked) "Always Allow enabled for this Phone B only." else "Always Allow disabled for this Phone B."
                                                 }
                                         }
                                     },
