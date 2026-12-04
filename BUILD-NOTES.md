@@ -1,8 +1,8 @@
-# BUILD NOTES — Remote Live Audio v2.0 (Android)
+# BUILD NOTES — RLA v2.3 (Android)
 
 Project: `RemoteLiveAudioStarter-v2` · package `com.example.remoteliveaudio` ·
-version 2.0 (versionCode 2) · AGP 8.7.3 · Kotlin 2.0.21 · JDK 17 ·
-Firebase BoM 33.7.0 · WebRTC `org.webrtc:google-webrtc:1.0.32006`.
+version 2.3 (versionCode 3) · AGP 8.7.3 · Kotlin 2.0.21 · JDK 17 ·
+Firebase BoM 33.7.0 · WebRTC `io.getstream:stream-webrtc-android:1.3.10` (Maven Central).
 
 Source of truth: `../SPEC.md` (from the 65-page Bengali handbook). All Firestore
 paths, statuses and v1.3 UI strings follow SPEC sections 1–6 exactly.
@@ -15,7 +15,7 @@ paths, statuses and v1.3 UI strings follow SPEC sections 1–6 exactly.
 |---|---|
 | `settings.gradle.kts` | `rootProject.name = "RemoteLiveAudioStarter-v2"`, `include(":app")` |
 | `build.gradle.kts` (root) | AGP 8.7.3, Kotlin 2.0.21, google-services **4.5.0 declared here and ONLY here** |
-| `app/build.gradle.kts` | Applies google-services **without** version; BoM 33.7.0, firebase-auth, firebase-firestore, google-webrtc 1.0.32006, Compose BOM 2024.09.00, coroutines 1.8.1; compileSdk 34, minSdk 26, targetSdk 34 |
+| `app/build.gradle.kts` | Applies google-services **without** version; BoM 33.7.0, firebase-auth, firebase-firestore, stream-webrtc-android 1.3.10, Compose BOM 2024.09.00, coroutines 1.8.1; compileSdk 34, minSdk 26, targetSdk 34 |
 | `gradle.properties` | `android.useAndroidX=true`, JDK 17 note |
 | `gradle/wrapper/gradle-wrapper.properties` | Gradle 8.9 distribution |
 | `gradle/wrapper/gradle-wrapper.jar` | Real wrapper jar (43,504 bytes, downloaded from gradle/gradle v8.9.0) |
@@ -78,7 +78,7 @@ paths, statuses and v1.3 UI strings follow SPEC sections 1–6 exactly.
 2. **Gradle consistency:** google-services version `4.5.0` appears exactly once
    (root `build.gradle.kts`); the app module applies it with no version.
    Package/applicationId/namespace are `com.example.remoteliveaudio`
-   everywhere; AGP 8.7.3, Kotlin 2.0.21, BoM 33.7.0, webrtc 1.0.32006.
+   everywhere; AGP 8.7.3, Kotlin 2.0.21, BoM 33.7.0, stream-webrtc-android 1.3.10.
 3. **All referenced classes/resources exist:** every class `MainActivity`
    references has a file; all four strings the service uses exist in
    `strings.xml`; the manifest declares both components.
