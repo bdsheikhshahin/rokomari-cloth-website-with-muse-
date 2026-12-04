@@ -1,4 +1,4 @@
-# Remote Live Audio — v2.0 (Android)
+# RLA — v2.3 (Android)
 
 Consent-based live audio between two phones. Phone A (Sender) approves pairing
 and every session; Phone B (Receiver) requests and listens. Audio streams over
@@ -13,7 +13,7 @@ indicator, no recording — see [PRIVACY.md](PRIVACY.md).
 |---|---|
 | `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties` | Gradle setup — AGP 8.7.3, Kotlin 2.0.21, Google Services 4.5.0 declared **once** in the root build file |
 | `gradlew`, `gradlew.bat`, `gradle/wrapper/` | Gradle 8.9 wrapper (JDK 17 required) |
-| `app/build.gradle.kts` | App module — Firebase BoM 33.7.0, `org.webrtc:google-webrtc:1.0.32006` |
+| `app/build.gradle.kts` | App module — Firebase BoM 33.7.0, `io.getstream:stream-webrtc-android:1.3.10` (Maven Central; same org.webrtc.* package) |
 | `app/src/main/AndroidManifest.xml` | `INTERNET`, `RECORD_AUDIO`, foreground-service + microphone + notification permissions |
 | `app/src/main/java/com/example/remoteliveaudio/` | Kotlin sources (see below) |
 | `app/src/test/java/com/example/remoteliveaudio/` | Pure-JVM unit tests (state machines, UID validation, Firestore paths) |
