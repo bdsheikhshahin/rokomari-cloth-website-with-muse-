@@ -53,6 +53,9 @@ class PairingRepository(
                 "challengeCode" to challengeCode,
                 // v2.1: new pairings accept session requests (switch ON by default).
                 "acceptingRequests" to true,
+                // v2.4: auto-approve is OFF by default — Phone A turns it
+                // on per receiver, only if it wants to.
+                "autoApprove" to false,
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp(),
             )
@@ -122,6 +125,32 @@ class PairingRepository(
         doc(senderUid, receiverUid).update(
             mapOf(
                 "acceptingRequests" to accepted,
+                "updatedAt" to FieldValue.serverTimestamp(),
+            ),
+        ).await()
+    }
+
+    /**
+     * Phone A: turn auto-approve on/off for one accepted pairing (v2.4
+     * switch). ON means this receiver's session requests are approved
+     * automatically — the manual APPROVE tap is skipped. The consent
+     * screen still appears on Phone A before any mic capture, and the
+     * sender can stop the session at any time. OFF (default) means every
+     * session needs a manual approve. Only the sender may change it;
+     * firestore.rules enforces the same (toggle branch on the pair doc).
+     */
+    suspend fun setAutoApprove(
+        senderUid: String,
+        receiverUid: String,
+        approved: Boolean,
+        current: PairingRequest,
+    ): Result<Unit> = runCatching {
+        require(PairingStatus.fromValue(current.status) == PairingStatus.ACCEPTED) {
+            "Only an accepted pairing can change auto-approve."
+        }
+        doc(senderUid, receiverUid).update(
+            mapOf(
+                "autoApprove" to approved,
                 "updatedAt" to FieldValue.serverTimestamp(),
             ),
         ).await()
