@@ -56,6 +56,8 @@ class PairingRepository(
                 // v2.4: auto-approve is OFF by default — Phone A turns it
                 // on per receiver, only if it wants to.
                 "autoApprove" to false,
+                // v2.5: persistent microphone authorization is always opt-in.
+                "alwaysAllow" to false,
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp(),
             )
@@ -153,6 +155,21 @@ class PairingRepository(
                 "autoApprove" to approved,
                 "updatedAt" to FieldValue.serverTimestamp(),
             ),
+        ).await()
+    }
+
+    /** Phone A: persistently authorize microphone sessions for this one paired receiver. */
+    suspend fun setAlwaysAllow(
+        senderUid: String,
+        receiverUid: String,
+        allowed: Boolean,
+        current: PairingRequest,
+    ): Result<Unit> = runCatching {
+        require(PairingStatus.fromValue(current.status) == PairingStatus.ACCEPTED) {
+            "Only an accepted pairing can change Always Allow."
+        }
+        doc(senderUid, receiverUid).update(
+            mapOf("alwaysAllow" to allowed, "updatedAt" to FieldValue.serverTimestamp()),
         ).await()
     }
 
