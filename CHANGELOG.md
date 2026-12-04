@@ -1,5 +1,22 @@
 # Changelog — Remote Live Audio (Android)
 
+## v2.5 — 4 December 2026
+
+### Added
+
+- **"Always Allow microphone access" — per receiver, Phone A only**
+  (`PairingRequest.alwaysAllow`, default OFF; `AlwaysAllowGate`;
+  `PairingRepository.setAlwaysAllow`; third switch in the SenderView
+  accepted-pairing card; `firestore.rules` toggle branch). When ON for a
+  receiver, that receiver's session requests are approved automatically
+  AND the in-app consent screen is skipped — the mic starts without
+  another tap from Phone A. Only enable it for a paired device the
+  Phone A owner fully trusts. Turning it OFF stops that receiver's live
+  session at once; unpairing removes the authorization. Android's mic
+  permission, privacy indicator, and the sender's stop control still
+  apply. Rules change required: publish the updated `firestore.rules`
+  or the switch write is denied.
+
 ## v2.4 — 4 December 2026
 
 ### Added
