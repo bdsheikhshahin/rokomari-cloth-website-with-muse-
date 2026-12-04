@@ -11,7 +11,8 @@ import kotlin.random.Random
  * Pairing (SPEC sections 3-4).
  *
  * Path: pairRequests/{senderUid}/incoming/{receiverUid}
- * Fields: senderUid, receiverUid, status, challengeCode, createdAt, updatedAt.
+ * Fields: senderUid, receiverUid, status, challengeCode, acceptingRequests
+ * (v2.1 switch, default true), createdAt, updatedAt.
  * Status: pending -> accepted | rejected. Unpair deletes the document.
  *
  * Client-side transition enforcement mirrors firestore.rules: a transition the
@@ -50,6 +51,8 @@ class PairingRepository(
                 "receiverUid" to myUid,
                 "status" to PairingStatus.PENDING.value,
                 "challengeCode" to challengeCode,
+                // v2.1: new pairings accept session requests (switch ON by default).
+                "acceptingRequests" to true,
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp(),
             )
@@ -95,6 +98,30 @@ class PairingRepository(
         doc(senderUid, receiverUid).update(
             mapOf(
                 "status" to PairingStatus.REJECTED.value,
+                "updatedAt" to FieldValue.serverTimestamp(),
+            ),
+        ).await()
+    }
+
+    /**
+     * Phone A: turn new session requests on/off for an accepted pairing
+     * (v2.1 switch). ON means Phone B may request as often as it likes —
+     * every session still needs Phone A's approval. OFF means Phone B
+     * cannot send new requests at all. Only the sender may change it;
+     * firestore.rules enforces the same (toggle branch on the pair doc).
+     */
+    suspend fun setAcceptingRequests(
+        senderUid: String,
+        receiverUid: String,
+        accepted: Boolean,
+        current: PairingRequest,
+    ): Result<Unit> = runCatching {
+        require(PairingStatus.fromValue(current.status) == PairingStatus.ACCEPTED) {
+            "Only an accepted pairing can change request acceptance."
+        }
+        doc(senderUid, receiverUid).update(
+            mapOf(
+                "acceptingRequests" to accepted,
                 "updatedAt" to FieldValue.serverTimestamp(),
             ),
         ).await()
