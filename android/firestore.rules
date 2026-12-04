@@ -1,0 +1,152 @@
+rules_version = '2';
+
+// Remote Live Audio v2.0 — Firestore Security Rules
+// SPEC section 3: UID-based access policy + status transitions.
+// NEVER `allow read, write: if true;` in production. Default is deny-all.
+//
+// Data model (exact paths):
+//   pairRequests/{senderUid}/incoming/{receiverUid}
+//     status: pending -> accepted | rejected ; unpair = delete
+//   audioSessions/{senderUid}/requests/{receiverUid}
+//     status: requested -> approved | stopped | revoked
+//             approved  -> stopped  | revoked
+//             stopped / revoked -> requested  (re-request: same doc, fresh
+//             request — the app reuses the document, see below)
+//   audioSessions/{senderUid}/requests/{receiverUid}/signals/{signalId}
+//     type: offer | answer | ice ; SDP/ICE only, never audio
+//
+// These rules mirror the client-side state machines (PairingState,
+// SessionState in Models.kt). If the app and the rules ever disagree,
+// Firestore wins and the write fails with PERMISSION_DENIED —
+// the app surfaces that error verbatim (SPEC section 6).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isSender(senderUid) {
+      return isSignedIn() && request.auth.uid == senderUid;
+    }
+    function isReceiver(receiverUid) {
+      return isSignedIn() && request.auth.uid == receiverUid;
+    }
+    function isPairParty(senderUid, receiverUid) {
+      return isSender(senderUid) || isReceiver(receiverUid);
+    }
+
+    // ---- Pairing ---------------------------------------------------------
+    match /pairRequests/{senderUid}/incoming/{receiverUid} {
+      // Either party may read its own pairing request.
+      allow read: if isPairParty(senderUid, receiverUid);
+
+      // Only the receiver may CREATE its own request, addressed to the sender,
+      // starting as `pending`, with a 6-digit challenge code.
+      allow create: if isReceiver(receiverUid)
+        && request.resource.data.senderUid == senderUid
+        && request.resource.data.receiverUid == receiverUid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.challengeCode is string
+        && request.resource.data.challengeCode.size() == 6;
+
+      // Only the sender may UPDATE, only pending -> accepted | rejected,
+      // and only the status + updatedAt fields may change.
+      allow update: if isSender(senderUid)
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['accepted', 'rejected']
+        && request.resource.data.diff(resource.data).changedKeys()
+             .hasOnly(['status', 'updatedAt']);
+
+      // Unpair: either party may delete the pairing document.
+      allow delete: if isPairParty(senderUid, receiverUid);
+    }
+
+    // ---- Audio session ----------------------------------------------------
+    match /audioSessions/{senderUid}/requests/{receiverUid} {
+      allow read: if isPairParty(senderUid, receiverUid);
+
+      // Only the receiver may CREATE its own request, starting as `requested`,
+      // and ONLY after pairing is `accepted` (checked server-side via get(),
+      // not just in the app — SPEC section 4 step 1).
+      allow create: if isReceiver(receiverUid)
+        && request.resource.data.senderUid == senderUid
+        && request.resource.data.receiverUid == receiverUid
+        && request.resource.data.status == 'requested'
+        && get(/databases/$(database)/documents/pairRequests/$(senderUid)/incoming/$(receiverUid)).data.status == 'accepted';
+
+      // Status transitions — exactly the state machine, nothing else.
+      // Only status / updatedAt / expiresAt may change on update.
+      allow update: if isPairParty(senderUid, receiverUid)
+        && (
+          // requested -> approved : sender only
+          (isSender(senderUid)
+            && resource.data.status == 'requested'
+            && request.resource.data.status == 'approved')
+          // requested -> stopped : receiver only
+          || (isReceiver(receiverUid)
+            && resource.data.status == 'requested'
+            && request.resource.data.status == 'stopped')
+          // requested -> revoked : sender only
+          || (isSender(senderUid)
+            && resource.data.status == 'requested'
+            && request.resource.data.status == 'revoked')
+          // approved -> stopped : receiver only
+          || (isReceiver(receiverUid)
+            && resource.data.status == 'approved'
+            && request.resource.data.status == 'stopped')
+          // approved -> revoked : sender only
+          || (isSender(senderUid)
+            && resource.data.status == 'approved'
+            && request.resource.data.status == 'revoked')
+        )
+        && request.resource.data.diff(resource.data).changedKeys()
+             .hasOnly(['status', 'updatedAt', 'expiresAt']);
+
+      // Sessions are never deleted; they end as stopped / revoked.
+      allow delete: if false;
+
+      // Re-request — a fresh session AFTER the previous one ended.
+      // The app reuses the same session document (requestSession does a
+      // full set()), so `stopped`/`revoked` must allow a new `requested` —
+      // otherwise the FIRST session works and every later request fails
+      // with PERMISSION_DENIED (found on real phones 2026-12-04: first
+      // session OK with audio heard, re-request after Stop flickered back
+      // to "session ended", and even unpair + re-pair did not help,
+      // because the session document stays `stopped` while unpair only
+      // deletes the pairing document). The resulting document must look
+      // exactly like a fresh request, and pairing must still be `accepted`.
+      // No changedKeys check here: a full set() also re-stamps createdAt.
+      allow update: if isReceiver(receiverUid)
+        && resource.data.status in ['stopped', 'revoked']
+        && request.resource.data.senderUid == senderUid
+        && request.resource.data.receiverUid == receiverUid
+        && request.resource.data.status == 'requested'
+        && (!('expiresAt' in request.resource.data)
+            || request.resource.data.expiresAt == null)
+        && get(/databases/$(database)/documents/pairRequests/$(senderUid)/incoming/$(receiverUid)).data.status == 'accepted';
+    }
+
+    // ---- WebRTC signalling -------------------------------------------------
+    match /audioSessions/{senderUid}/requests/{receiverUid}/signals/{signalId} {
+      // Only the two paired phones may read signals for their session.
+      allow read: if isPairParty(senderUid, receiverUid);
+
+      // Only a party of the session may send a signal, signed with its own UID,
+      // and only the three signal types. SDP/ICE only — never audio.
+      allow create: if isPairParty(senderUid, receiverUid)
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.type in ['offer', 'answer', 'ice'];
+
+      // Signals are immutable in practice; delete is allowed for cleanup
+      // when a session stops, update is denied.
+      allow update: if false;
+      allow delete: if isPairParty(senderUid, receiverUid);
+    }
+
+    // ---- Default deny-all --------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
