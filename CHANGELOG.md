@@ -1,5 +1,14 @@
 # Changelog — Remote Live Audio (Android)
 
+## v2.3 — 4 December 2026
+
+### Changed
+
+- **Renamed to RLA everywhere the user sees it**: launcher name (`app_name`),
+  in-app title ("RLA — v2.3"), README title. Package name stays
+  `com.example.remoteliveaudio` (Firebase config is tied to it).
+  versionCode 3, versionName "2.3".
+
 ## v2.2 — 4 December 2026
 
 ### Changed
