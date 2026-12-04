@@ -6,7 +6,8 @@ Last updated: 30 November 2026.
 
 Remote Live Audio is a **consent-based** live audio app between two phones.
 Phone A (Sender) shares its microphone live with Phone B (Receiver) only after
-explicitly approving the pairing and every single session. It is not a
+explicitly approving the pairing and either approving each session or enabling
+Always Allow for that exact paired device. It is not a
 surveillance app: there is no secret microphone, no hidden indicator, and no
 recording.
 
@@ -15,7 +16,7 @@ recording.
 - **Firebase Anonymous UID** — a random identifier created when the app first
   signs in anonymously. It is an identifier, not a password. Knowing a UID
   alone gives no access: pairing still needs Phone A's explicit Accept, and
-  every session still needs Phone A's fresh approval and consent.
+  every session needs Phone A's approval; in-app consent is required unless Phone A explicitly enables Always Allow for that exact paired device.
 - **Pairing and session control messages** (stored in Cloud Firestore):
   sender/receiver UIDs, pairing status (`pending` / `accepted` / `rejected`),
   session status (`requested` / `approved` / `stopped` / `revoked`),
@@ -36,16 +37,18 @@ recording.
 
 ## Consent and control
 
-- The microphone permission is requested **only** at session-approve time,
-  after a plain-language consent screen — never silently at launch.
+- Android microphone permission is requested before microphone capture when needed.
+  The in-app consent screen appears for each session unless Phone A has explicitly
+  enabled Always Allow for that exact paired device. Permission is never silently
+  enabled at launch.
 - While audio is live, Android's mic Privacy Indicator is always visible and
   is never hidden, and a persistent notification
   ("🔴 Live audio — tap to stop") stays on screen with a Stop action.
 - **Either phone can stop a session instantly.** Phone B's Stop, Phone A's
   Emergency Stop / Revoke, or the notification's Stop action all end the
   stream on both phones at once.
-- Pairing does **not** give lifetime permission: every new session needs
-  Phone A's fresh approval, and an approved-but-not-started session expires
+- Pairing does **not** automatically give persistent permission. Always Allow is OFF by default and can be enabled by Phone A for one specific accepted pairing. When enabled, future sessions from that device do not require another in-app consent tap. Phone A can disable it at any time; unpairing deletes it. Android's microphone permission, privacy indicator, and foreground notification remain in force.
+- An approved-but-not-started session expires
   after 30 minutes.
 - Either side can **Unpair** at any time; unpairing revokes any live session
   and a new pairing is then required.
