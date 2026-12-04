@@ -93,6 +93,12 @@ class MainActivity : ComponentActivity() {
     private var typedCodes by mutableStateOf<Map<String, String>>(emptyMap())
 
     private var consentPending by mutableStateOf<AudioSessionRequest?>(null)
+    // v2.4: receiver UIDs whose REQUESTED session is already being
+    // auto-approved (prevents duplicate approve calls when the listener
+    // fires again for the same snapshot). Pruned in the session listener
+    // to receivers that still have a REQUESTED session, so a fresh
+    // re-request after Stop can auto-approve again.
+    private val autoApproveInFlight = mutableSetOf<String>()
     private var liveSession by mutableStateOf<AudioSessionRequest?>(null)
     private var liveAsSender by mutableStateOf(false)
     private var connectionPhase by mutableStateOf(ConnectionPhase.IDLE)
@@ -209,6 +215,35 @@ class MainActivity : ComponentActivity() {
             senderUid = uid,
             onChange = { sessions ->
                 incomingSessions = sessions
+                // v2.4 auto-approve: a REQUESTED session from a receiver
+                // whose pairing has auto-approve ON is approved the same
+                // way as a manual tap — the consent screen still appears
+                // on Phone A before any mic capture.
+                autoApproveInFlight.retainAll(
+                    sessions.filter { it.status == SessionStatus.REQUESTED.value }
+                        .map { it.receiverUid }.toSet(),
+                )
+                sessions.filter { it.status == SessionStatus.REQUESTED.value }
+                    .forEach { session ->
+                        val pairing = incomingPairings.firstOrNull {
+                            it.receiverUid == session.receiverUid
+                        }
+                        if (SessionAutoApproveGate.canAutoApprove(pairing) &&
+                            autoApproveInFlight.add(session.receiverUid)
+                        ) {
+                            lifecycleScope.launch {
+                                sessionRepo.approveSession(uid, session.receiverUid, session)
+                                    .onSuccess {
+                                        // Consent screen BEFORE any mic capture (SPEC section 5).
+                                        consentPending = session.copy(status = SessionStatus.APPROVED.value)
+                                    }
+                                    .onFailure { e ->
+                                        autoApproveInFlight.remove(session.receiverUid)
+                                        statusMessage = e.message
+                                    }
+                            }
+                        }
+                    }
                 // If a session we were streaming was stopped/revoked remotely, tear down.
                 val live = liveSession
                 if (live != null && liveAsSender) {
@@ -720,6 +755,44 @@ class MainActivity : ComponentActivity() {
                                                         "Accepting new session requests."
                                                     } else {
                                                         "Not accepting new session requests."
+                                                    }
+                                                }
+                                        }
+                                    },
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            // v2.4 switch: Phone A auto-approves this
+                            // receiver's session requests while ON (default
+                            // OFF). Only the APPROVE tap is skipped — the
+                            // consent screen still appears before the mic
+                            // starts, and Phone A can stop the session any
+                            // time.
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Auto-approve session requests",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                    )
+                                    Text(
+                                        text = "When on, this receiver's requests are approved automatically — you still confirm before the mic starts.",
+                                        fontSize = 13.sp,
+                                    )
+                                }
+                                Switch(
+                                    checked = request.autoApprove,
+                                    onCheckedChange = { checked ->
+                                        val uid = myUid ?: return@Switch
+                                        lifecycleScope.launch {
+                                            pairingRepo.setAutoApprove(
+                                                uid, request.receiverUid, checked, request,
+                                            ).onFailure { e -> statusMessage = e.message }
+                                                .onSuccess {
+                                                    statusMessage = if (checked) {
+                                                        "Auto-approve on for this receiver."
+                                                    } else {
+                                                        "Auto-approve off for this receiver."
                                                     }
                                                 }
                                         }
