@@ -103,3 +103,7 @@ indicator, no recording — see [PRIVACY.md](PRIVACY.md).
 Build a **signed release APK** (Build → Generate Signed App Bundle / APK),
 keep the signing key safe, and bump `versionCode` / `versionName` in
 `app/build.gradle.kts` for each release. Do not ship a debug APK as the release.
+
+
+## Remote Live Audio — Always Allow (v2.5)
+Phone A can enable **Always Allow microphone access** independently for each accepted Phone B pairing. It is OFF by default, skips the in-app consent tap only for that device, and can be disabled at any time. Disabling it stops that device's active stream. Unpairing removes the authorization. Android's runtime microphone permission, privacy indicator, and foreground-service notification remain mandatory and visible.
