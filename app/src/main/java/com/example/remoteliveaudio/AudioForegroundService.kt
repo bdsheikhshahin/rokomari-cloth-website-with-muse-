@@ -15,19 +15,25 @@ import androidx.core.app.NotificationCompat
  * Foreground mic service (SPEC section 5, ch. 14).
  *
  * Long sessions run here so audio capture survives screen lock and the app
- * going to the background. The service shows a PERSISTENT notification
- * ("🔴 Live audio — tap to stop") with a Stop action, and the Android mic
- * Privacy Indicator is NEVER hidden. There is no background/covert listening:
- * the service only runs while a session is LIVE on Phone A, after consent.
- *
- * Stop is available on BOTH phones: this notification's Stop action (Phone A)
- * and Phone B's STOP SESSION REQUEST button, which flips the session to
- * `stopped` — Phone A observes that and stops this service.
+ * going to the background. v2.2: the notification channel is IMPORTANCE_NONE
+ * (new channel ID so the change applies even on update installs — Android
+ * never changes an existing channel's importance), so NO notification card
+ * appears in the shade. The service still posts the notification (a
+ * foreground service must), it is just not displayed. What REMAINS visible:
+ * the Android mic Privacy Indicator (green dot — system-owned, NEVER
+ * hidden) and the in-app LIVE banner with STOP LIVE SESSION. Stopping is
+ * via the app (Phone A) or Phone B's STOP SESSION REQUEST button — the
+ * shade's Stop action is gone together with the card. There is no
+ * background/covert listening: the service only runs while a session is
+ * LIVE on Phone A, after consent.
  */
 class AudioForegroundService : Service() {
 
     companion object {
-        const val CHANNEL_ID = "live_audio_session"
+        /** v2.2: new channel ID — Android never changes an existing
+         *  channel's importance, so a new ID is how the NONE importance
+         *  takes effect even when the APK is installed over the old one. */
+        const val CHANNEL_ID = "live_audio_session_v2"
         const val NOTIFICATION_ID = 1001
 
         const val ACTION_START = "com.example.remoteliveaudio.ACTION_START_LIVE"
@@ -78,10 +84,14 @@ class AudioForegroundService : Service() {
 
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // v2.2: IMPORTANCE_NONE — no card in the notification shade.
+            // The notification is still posted (a foreground service must
+            // post one); it is just not displayed. The Android mic Privacy
+            // Indicator still shows while the mic is live.
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 getString(R.string.notification_channel_name),
-                NotificationManager.IMPORTANCE_LOW,
+                NotificationManager.IMPORTANCE_NONE,
             ).apply {
                 description = getString(R.string.notification_channel_description)
             }
