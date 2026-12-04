@@ -7,6 +7,10 @@ rules_version = '2';
 // Data model (exact paths):
 //   pairRequests/{senderUid}/incoming/{receiverUid}
 //     status: pending -> accepted | rejected ; unpair = delete
+//     acceptingRequests: bool (v2.1 switch, default true — missing field
+//     counts as ON, for pairings made before v2.1)
+//     autoApprove: bool (v2.4 switch, default false — missing field
+//     counts as OFF, for pairings made before v2.4)
 //   audioSessions/{senderUid}/requests/{receiverUid}
 //     status: requested -> approved | stopped | revoked
 //             approved  -> stopped  | revoked
@@ -36,6 +40,15 @@ service cloud.firestore {
       return isSender(senderUid) || isReceiver(receiverUid);
     }
 
+    // True when the pair may open a (new) session: pairing `accepted` AND
+    // Phone A accepts new requests (v2.1 switch). Pairings made before
+    // v2.1 have no `acceptingRequests` field — those count as ON.
+    function pairAcceptsRequests(senderUid, receiverUid) {
+      let pair = get(/databases/$(database)/documents/pairRequests/$(senderUid)/incoming/$(receiverUid)).data;
+      return pair.status == 'accepted'
+        && (!('acceptingRequests' in pair) || pair.acceptingRequests == true);
+    }
+
     // ---- Pairing ---------------------------------------------------------
     match /pairRequests/{senderUid}/incoming/{receiverUid} {
       // Either party may read its own pairing request.
@@ -60,6 +73,35 @@ service cloud.firestore {
 
       // Unpair: either party may delete the pairing document.
       allow delete: if isPairParty(senderUid, receiverUid);
+
+      // v2.1 switch: the sender may turn new session requests on/off.
+      // Only on an `accepted` pairing; status stays `accepted`; only the
+      // flag + updatedAt may change.
+      allow update: if isSender(senderUid)
+        && resource.data.status == 'accepted'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.acceptingRequests is bool
+        && request.resource.data.diff(resource.data).changedKeys()
+             .hasOnly(['acceptingRequests', 'updatedAt']);
+
+      // v2.4 switch: the sender may turn auto-approve on/off for one
+      // receiver. Only on an `accepted` pairing; status stays `accepted`;
+      // only the flag + updatedAt may change.
+      allow update: if isSender(senderUid)
+        && resource.data.status == 'accepted'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.autoApprove is bool
+        && request.resource.data.diff(resource.data).changedKeys()
+             .hasOnly(['autoApprove', 'updatedAt']);
+      // v2.5: persistent Always Allow is controlled only by Phone A and is
+      // scoped to this exact receiver's accepted pairing. Missing field = OFF.
+      allow update: if isSender(senderUid)
+        && resource.data.status == 'accepted'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.alwaysAllow is bool
+        && request.resource.data.diff(resource.data).changedKeys()
+             .hasOnly(['alwaysAllow', 'updatedAt']);
+
     }
 
     // ---- Audio session ----------------------------------------------------
@@ -67,13 +109,14 @@ service cloud.firestore {
       allow read: if isPairParty(senderUid, receiverUid);
 
       // Only the receiver may CREATE its own request, starting as `requested`,
-      // and ONLY after pairing is `accepted` (checked server-side via get(),
+      // and ONLY when the pair accepts requests (pairing `accepted` AND
+      // Phone A's v2.1 switch ON — checked server-side via get(),
       // not just in the app — SPEC section 4 step 1).
       allow create: if isReceiver(receiverUid)
         && request.resource.data.senderUid == senderUid
         && request.resource.data.receiverUid == receiverUid
         && request.resource.data.status == 'requested'
-        && get(/databases/$(database)/documents/pairRequests/$(senderUid)/incoming/$(receiverUid)).data.status == 'accepted';
+        && pairAcceptsRequests(senderUid, receiverUid);
 
       // Status transitions — exactly the state machine, nothing else.
       // Only status / updatedAt / expiresAt may change on update.
@@ -115,7 +158,7 @@ service cloud.firestore {
       // to "session ended", and even unpair + re-pair did not help,
       // because the session document stays `stopped` while unpair only
       // deletes the pairing document). The resulting document must look
-      // exactly like a fresh request, and pairing must still be `accepted`.
+      // exactly like a fresh request, and the pair must accept requests.
       // No changedKeys check here: a full set() also re-stamps createdAt.
       allow update: if isReceiver(receiverUid)
         && resource.data.status in ['stopped', 'revoked']
@@ -124,7 +167,7 @@ service cloud.firestore {
         && request.resource.data.status == 'requested'
         && (!('expiresAt' in request.resource.data)
             || request.resource.data.expiresAt == null)
-        && get(/databases/$(database)/documents/pairRequests/$(senderUid)/incoming/$(receiverUid)).data.status == 'accepted';
+        && pairAcceptsRequests(senderUid, receiverUid);
     }
 
     // ---- WebRTC signalling -------------------------------------------------
