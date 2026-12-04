@@ -25,6 +25,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -33,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -690,6 +692,41 @@ class MainActivity : ComponentActivity() {
                         }
                         if (request.status == PairingStatus.ACCEPTED.value) {
                             Spacer(modifier = Modifier.height(8.dp))
+                            // v2.1 switch: Phone A accepts new session requests
+                            // while ON. OFF means Phone B cannot send new
+                            // requests; every session still needs approval.
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Accept new session requests",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                    )
+                                    Text(
+                                        text = "When off, Phone B cannot send new requests.",
+                                        fontSize = 13.sp,
+                                    )
+                                }
+                                Switch(
+                                    checked = request.acceptingRequests,
+                                    onCheckedChange = { checked ->
+                                        val uid = myUid ?: return@Switch
+                                        lifecycleScope.launch {
+                                            pairingRepo.setAcceptingRequests(
+                                                uid, request.receiverUid, checked, request,
+                                            ).onFailure { e -> statusMessage = e.message }
+                                                .onSuccess {
+                                                    statusMessage = if (checked) {
+                                                        "Accepting new session requests."
+                                                    } else {
+                                                        "Not accepting new session requests."
+                                                    }
+                                                }
+                                        }
+                                    },
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
                             OutlinedButton(onClick = {
                                 val uid = myUid ?: return@OutlinedButton
                                 lifecycleScope.launch {
@@ -866,13 +903,23 @@ class MainActivity : ComponentActivity() {
         }
         Text(text = phaseText, fontSize = 14.sp)
         Spacer(modifier = Modifier.height(8.dp))
+        // v2.1: when Phone A turned new requests off, the button stays
+        // disabled and Phone B sees why (live from the pairing document).
+        if (pairing?.status == PairingStatus.ACCEPTED.value && !pairing.acceptingRequests) {
+            Text(
+                text = "Phone A is not accepting new session requests right now.",
+                color = Color.Red,
+                fontSize = 14.sp,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
         Button(
             onClick = {
                 val senderUid = targetUidInput.trim()
                 val uid = myUid ?: return@Button
                 lifecycleScope.launch {
                     val paired = pairingRepo.isPaired(senderUid, uid)
-                    sessionRepo.requestSession(senderUid, uid, paired)
+                    sessionRepo.requestSession(senderUid, uid, paired, pairing?.acceptingRequests ?: true)
                         .onSuccess {
                             statusMessage = "Audio session request sent."
                             attachOutgoingListeners()
@@ -880,7 +927,7 @@ class MainActivity : ComponentActivity() {
                         .onFailure { e -> statusMessage = e.message }
                 }
             },
-            enabled = pairing?.status == PairingStatus.ACCEPTED.value,
+            enabled = SessionRequestGate.canRequest(pairing),
             modifier = Modifier.fillMaxWidth(),
         ) { Text("PHONE B: REQUEST AUDIO SESSION") }
         Spacer(modifier = Modifier.height(8.dp))
