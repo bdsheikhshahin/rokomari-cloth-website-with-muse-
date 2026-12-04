@@ -41,15 +41,22 @@ class SessionRepository(
 
     /**
      * Phone B: request an audio session. Caller must have verified pairing is
-     * `accepted` first (PairingRepository.isPaired).
+     * `accepted` first (PairingRepository.isPaired) and pass Phone A's
+     * `acceptingRequests` flag (v2.1 switch): when Phone A turned new
+     * requests off, the request is refused here BEFORE any Firestore write.
+     * firestore.rules enforces the same check server-side.
      */
     suspend fun requestSession(
         senderUid: String,
         receiverUid: String,
         pairingAccepted: Boolean,
+        acceptingRequests: Boolean,
     ): Result<Unit> = runCatching {
         require(pairingAccepted) {
             "Pairing is not accepted yet. Send a pairing request and wait for Phone A to accept it first."
+        }
+        require(acceptingRequests) {
+            "Phone A is not accepting new session requests right now."
         }
         val data = mapOf(
             "senderUid" to senderUid,
