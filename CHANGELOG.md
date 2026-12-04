@@ -1,5 +1,20 @@
 # Changelog — Remote Live Audio (Android)
 
+## v2.4 — 4 December 2026
+
+### Added
+
+- **Auto-approve session requests — per receiver, Phone A only**
+  (`PairingRequest.autoApprove`, default OFF; `SessionAutoApproveGate`;
+  `PairingRepository.setAutoApprove`; second switch in the SenderView
+  accepted-pairing card; `firestore.rules` toggle branch). When ON for a
+  receiver, that receiver's session requests are approved automatically —
+  only the manual APPROVE tap is skipped. The consent screen still appears
+  on Phone A before any mic capture, and Phone A can stop the session at
+  any time. When OFF (default), every session needs a manual approve.
+  Rules change required: publish the updated `firestore.rules` (same
+  overwrite-and-Publish flow as v2.1) or the switch write is denied.
+
 ## v2.3 — 4 December 2026
 
 ### Changed
