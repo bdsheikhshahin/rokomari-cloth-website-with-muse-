@@ -51,7 +51,7 @@ import org.webrtc.IceCandidate
 import org.webrtc.PeerConnection
 
 /**
- * Remote Live Audio — v2.0 (SPEC section 6).
+ * RLA — v2.3 (SPEC section 6).
  *
  * One screen, two roles (SPEC section 2): both phones run the SAME app / same
  * APK; the role is which buttons you use. Tabs switch the Sender (Phone A)
@@ -477,7 +477,7 @@ class MainActivity : ComponentActivity() {
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
-            Text(text = "Remote Live Audio — v2.0", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(text = "RLA — v2.3", fontSize = 22.sp, fontWeight = FontWeight.Bold)
 
             if (signingIn) {
                 Spacer(modifier = Modifier.height(16.dp))
