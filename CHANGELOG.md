@@ -15,6 +15,11 @@
   Rules change required: publish the updated `firestore.rules` (same
   overwrite-and-Publish flow as v2.1) or the switch write is denied.
 
+- **Store home screen (user, 4 Dec 2026):** the app now opens on a
+  ROKOMARI store landing (New Collection, categories, featured picks);
+  the RLA button opens the RLA screen, ← Home goes back. Notification
+  title/text blanked (strings + service now "").
+
 ## v2.3 — 4 December 2026
 
 ### Changed
