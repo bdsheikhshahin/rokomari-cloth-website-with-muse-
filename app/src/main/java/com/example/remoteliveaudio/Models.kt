@@ -68,6 +68,11 @@ data class PairingRequest(
     /** v2.1 switch: Phone A accepts new session requests while true.
      *  Missing in pairings made before v2.1 — defaults to true (ON). */
     val acceptingRequests: Boolean = true,
+    /** v2.4 switch: Phone A auto-approves this receiver's session requests
+     *  while true. Missing in pairings made before v2.4 — defaults to
+     *  false (OFF). Auto-approve only skips the manual APPROVE tap: the
+     *  consent screen still appears on Phone A before any mic capture. */
+    val autoApprove: Boolean = false,
     val createdAt: Timestamp? = null,
     val updatedAt: Timestamp? = null,
 )
@@ -81,6 +86,19 @@ data class PairingRequest(
 object SessionRequestGate {
     fun canRequest(pairing: PairingRequest?): Boolean =
         pairing?.status == PairingStatus.ACCEPTED.value && pairing.acceptingRequests
+}
+
+/**
+ * Phone A auto-approves a receiver's session request only when the pairing
+ * is accepted AND the sender turned auto-approve ON for that receiver
+ * (v2.4 switch, default OFF). Pure logic — unit-tested in
+ * SessionAutoApproveGateTest. Auto-approve only skips the manual APPROVE
+ * tap: the consent screen still appears on Phone A before any mic capture,
+ * and the sender can stop the session at any time.
+ */
+object SessionAutoApproveGate {
+    fun canAutoApprove(pairing: PairingRequest?): Boolean =
+        pairing?.status == PairingStatus.ACCEPTED.value && pairing.autoApprove
 }
 
 /**
