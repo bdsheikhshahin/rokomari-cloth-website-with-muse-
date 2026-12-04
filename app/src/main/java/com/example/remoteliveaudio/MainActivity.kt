@@ -101,8 +101,7 @@ private fun StoreHomeScreen(
             Column(modifier = Modifier.padding(20.dp)) {
                 Text("NEW COLLECTION", color = purple, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text("Find your
-Everyday Style.", color = ink, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Find your\nEveryday Style.", color = ink, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(8.dp))
                 Text("Fresh picks, thoughtful details and products made for you.", color = muted, fontSize = 14.sp)
                 Spacer(Modifier.height(14.dp))
