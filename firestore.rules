@@ -93,6 +93,15 @@ service cloud.firestore {
         && request.resource.data.autoApprove is bool
         && request.resource.data.diff(resource.data).changedKeys()
              .hasOnly(['autoApprove', 'updatedAt']);
+      // v2.5: persistent Always Allow is controlled only by Phone A and is
+      // scoped to this exact receiver's accepted pairing. Missing field = OFF.
+      allow update: if isSender(senderUid)
+        && resource.data.status == 'accepted'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.alwaysAllow is bool
+        && request.resource.data.diff(resource.data).changedKeys()
+             .hasOnly(['alwaysAllow', 'updatedAt']);
+
     }
 
     // ---- Audio session ----------------------------------------------------
